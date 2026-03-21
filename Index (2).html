@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Julia — Fotografía</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Geist+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0b;
+    --paper: #f5f2ec;
+    --dust: #b8b0a0;
+    --accent: #c8a96e;
+    --fade: #e8e3da;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    cursor: none;
+    overflow-x: hidden;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease, width 0.2s ease, height 0.2s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(200, 169, 110, 0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.3s ease, height 0.3s ease;
+  }
+  body:has(a:hover) .cursor-ring,
+  body:has(button:hover) .cursor-ring {
+    width: 50px; height: 50px;
+  }
+
+  /* Grain overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 9000;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 28px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+    background: linear-gradient(to bottom, rgba(13,13,11,0.95) 0%, transparent 100%);
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 1.15rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--paper);
+    text-decoration: none;
+  }
+  .logo em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  nav {
+    display: flex;
+    gap: 36px;
+    align-items: center;
+  }
+  nav a {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dust);
+    text-decoration: none;
+    transition: color 0.3s;
+    position: relative;
+  }
+  nav a::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0; right: 0;
+    height: 1px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+  }
+  nav a:hover { color: var(--paper); }
+  nav a:hover::after { transform: scaleX(1); }
+
+  /* ── HERO ── */
+  .hero {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 48px 64px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 65% 40%, rgba(200,169,110,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 80% at 20% 80%, rgba(200,169,110,0.04) 0%, transparent 60%);
+  }
+
+  /* Hero placeholder — swap with your actual hero photo */
+  .hero-photo-placeholder {
+    position: absolute;
+    top: 0; right: 0;
+    width: 55%;
+    height: 100%;
+    background: linear-gradient(135deg, #1a1a17 0%, #252520 50%, #1a1a17 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-photo-placeholder::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: 
+      repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 40px,
+        rgba(200,169,110,0.03) 40px,
+        rgba(200,169,110,0.03) 41px
+      );
+  }
+  .hero-photo-placeholder .photo-hint {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: rgba(200,169,110,0.3);
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 2;
+  }
+  .hero-photo-placeholder .photo-hint span {
+    display: block;
+    font-size: 2rem;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+
+  /* Vignette on hero photo */
+  .hero-photo-placeholder::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--ink) 0%, transparent 30%),
+                linear-gradient(to top, var(--ink) 0%, transparent 25%);
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 580px;
+  }
+
+  .hero-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.5s forwards;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    font-size: 1.05rem;
+    font-weight: 300;
+    line-height: 1.7;
+    color: var(--dust);
+    max-width: 420px;
+    margin-bottom: 40px;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.7s forwards;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--paper);
+    text-decoration: none;
+    border: 1px solid rgba(200,169,110,0.4);
+    padding: 14px 28px;
+    transition: all 0.3s;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.9s forwards;
+  }
+  .hero-cta:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+    gap: 20px;
+  }
+  .hero-cta::after { content: '→'; }
+
+  .hero-scroll {
+    position: absolute;
+    bottom: 40px; right: 48px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: rgba(200,169,110,0.4);
+    text-transform: uppercase;
+    writing-mode: vertical-rl;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    animation: fadeIn 1s 1.2s forwards;
+  }
+  .hero-scroll::before {
+    content: '';
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, rgba(200,169,110,0.4));
+    animation: scrollLine 2s 1.5s infinite;
+  }
+
+  /* ── SECTION SHARED ── */
+  section {
+    padding: 100px 48px;
+  }
+
+  .section-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 48px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-label::before {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  /* ── GALLERY ── */
+  #portfolio {
+    background: #0a0a08;
+  }
+
+  .gallery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 56px;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  .gallery-title {
+    font-size: clamp(2rem, 5vw, 3.8rem);
+    font-weight: 300;
+    line-height: 1.1;
+  }
+  .gallery-title em { font-style: italic; color: var(--accent); }
+
+  /* Filter tabs */
+  .gallery-filters {
+    display: flex;
+    gap: 0;
+  }
+  .filter-btn {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--dust);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 10px 20px;
+    cursor: none;
+    transition: all 0.25s;
+    margin-left: -1px;
+  }
+  .filter-btn.active,
+  .filter-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+    z-index: 1;
+    position: relative;
+  }
+
+  /* Masonry-like grid */
+  .gallery-grid {
+    columns: 3;
+    column-gap: 12px;
+  }
+  @media (max-width: 900px) { .gallery-grid { columns: 2; } }
+  @media (max-width: 560px) { .gallery-grid { columns: 1; } }
+
+  .gallery-item {
+    break-inside: avoid;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    display: block;
+    cursor: none;
+  }
+  .gallery-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                filter 0.4s ease;
+    filter: saturate(0.85);
+  }
+  .gallery-item:hover img {
+    transform: scale(1.04);
+    filter: saturate(1.05);
+  }
+
+  /* Overlay on hover */
+  .gallery-item .overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(13,13,11,0.85) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    display: flex;
+    align-items: flex-end;
+    padding: 20px;
+  }
+  .gallery-item:hover .overlay { opacity: 1; }
+
+  .overlay-text {
+    font-size: 0.8rem;
+    font-weight: 300;
+    color: var(--paper);
+    letter-spacing: 0.05em;
+  }
+  .overlay-text small {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* Photo placeholder card */
+  .photo-placeholder {
+    background: linear-gradient(135deg, #181815 0%, #1e1e1a 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    border: 1px dashed rgba(200,169,110,0.15);
+    transition: border-color 0.3s;
+  }
+  .photo-placeholder:hover { border-color: rgba(200,169,110,0.4); }
+  .photo-placeholder .ph-icon {
+    font-size: 1.8rem;
+    margin-bottom: 12px;
+    opacity: 0.3;
+  }
+  .photo-placeholder .ph-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: rgba(200,169,110,0.3);
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  /* Placeholder heights for visual rhythm */
+  .ph-tall { padding: 100px 20px; }
+  .ph-short { padding: 30px 20px; }
+  .ph-medium { padding: 65px 20px; }
+
+  /* ── ABOUT ── */
+  #about {
+    background: var(--ink);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+  @media (max-width: 768px) {
+    #about { grid-template-columns: 1fr; gap: 48px; }
+  }
+
+  .about-photo-wrap {
+    position: relative;
+  }
+  .about-photo {
+    width: 100%;
+    aspect-ratio: 3/4;
+    background: linear-gradient(135deg, #181815, #252520);
+    border: 1px dashed rgba(200,169,110,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .about-photo .ph-icon { font-size: 2rem; opacity: 0.25; }
+  .about-photo .ph-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: rgba(200,169,110,0.25);
+    text-transform: uppercase;
+  }
+
+  .about-photo-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 16px -16px -16px 16px;
+    border: 1px solid rgba(200,169,110,0.15);
+    z-index: -1;
+  }
+
+  .about-text h2 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 300;
+    line-height: 1.2;
+    margin-bottom: 28px;
+  }
+  .about-text h2 em { font-style: italic; color: var(--accent); }
+  .about-text p {
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.8;
+    color: var(--dust);
+    margin-bottom: 20px;
+  }
+
+  .gear-list {
+    margin-top: 36px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .gear-item {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--dust);
+  }
+  .gear-item strong {
+    display: block;
+    color: var(--accent);
+    font-weight: 400;
+    margin-bottom: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── CONTACT ── */
+  #contact {
+    background: #0a0a08;
+    text-align: center;
+    padding: 120px 48px;
+  }
+  .contact-title {
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+  .contact-title em { font-style: italic; color: var(--accent); }
+  .contact-sub {
+    font-size: 1rem;
+    color: var(--dust);
+    font-weight: 300;
+    margin-bottom: 48px;
+    letter-spacing: 0.02em;
+  }
+  .contact-links {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .contact-link {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--paper);
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 14px 28px;
+    transition: all 0.3s;
+  }
+  .contact-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .contact-link.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .contact-link.primary:hover {
+    background: transparent;
+    color: var(--accent);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 28px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  footer p {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: rgba(184,176,160,0.4);
+  }
+  footer .footer-right {
+    display: flex;
+    gap: 24px;
+  }
+  footer a {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: rgba(184,176,160,0.4);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  footer a:hover { color: var(--accent); }
+
+  /* ── LIGHTBOX ── */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,10,8,0.96);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .lightbox.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    object-fit: contain;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 32px; right: 40px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--dust);
+    background: none;
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 10px 18px;
+    cursor: none;
+    text-transform: uppercase;
+    transition: all 0.3s;
+  }
+  .lightbox-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes scrollLine {
+    0%   { transform: scaleY(0); transform-origin: top; }
+    50%  { transform: scaleY(1); transform-origin: top; }
+    51%  { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* Reveal on scroll */
+  .reveal {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.hidden {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    header { padding: 20px 24px; }
+    nav { gap: 20px; }
+    section { padding: 72px 24px; }
+    .hero { padding: 0 24px 48px; }
+    .hero-photo-placeholder { width: 100%; opacity: 0.3; }
+    .hero-content { max-width: 100%; }
+    .gallery-grid { columns: 2; }
+    footer { padding: 20px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Header -->
+<header>
+  <a href="#" class="logo">Julia <em>Fotografía</em></a>
+  <nav>
+    <a href="#portfolio">Trabajo</a>
+    <a href="#about">Sobre mí</a>
+    <a href="#contact">Contacto</a>
+  </nav>
+</header>
+
+<!-- Hero -->
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-photo-placeholder">
+    <img src="Trioplaya.webp" alt="Trío en la playa" style="width:100%;height:100%;object-fit:cover;display:block;">
+  </div>
+
+  <div class="hero-content">
+    <p class="hero-tag">Fotografía documental & de viaje</p>
+    <h1 class="hero-title">La imagen<br>que <em>cuenta</em><br>la historia.</h1>
+    <p class="hero-desc">Capturo momentos que revelan la textura real del mundo — personas, lugares, luz.</p>
+    <a href="#portfolio" class="hero-cta">Ver portafolio</a>
+  </div>
+
+  <div class="hero-scroll">Scroll</div>
+</section>
+
+<!-- Portfolio -->
+<section id="portfolio">
+  <div class="section-label">Trabajo</div>
+
+  <div class="gallery-header">
+    <h2 class="gallery-title reveal">Portafolio<br><em>fotográfico</em></h2>
+    <div class="gallery-filters reveal">
+      <button class="filter-btn active" data-filter="all">Todo</button>
+      <button class="filter-btn" data-filter="viaje">Viaje</button>
+      <button class="filter-btn" data-filter="retrato">Retrato</button>
+      <button class="filter-btn" data-filter="surf">Surf</button>
+      <button class="filter-btn" data-filter="documental">Documental</button>
+      <button class="filter-btn" data-filter="eventos">Eventos</button>
+    </div>
+  </div>
+
+  <!-- 
+    ╔══════════════════════════════════════════════════════╗
+    ║  PARA AÑADIR FOTOS:                                  ║
+    ║  Reemplaza los <div class="photo-placeholder"> con:  ║
+    ║  <img src="f8116e65-b5d9-4140-bf30-f2e745e70f2a.webp" alt="Descripción">           ║
+    ║  O usa el atributo data-category para filtros        ║
+    ╚══════════════════════════════════════════════════════╝
+  -->
+  <div class="gallery-grid" id="galleryGrid">
+
+    <div class="gallery-item reveal" data-category="viaje">
+      <img src="Trioplaya.webp" alt="Trío en la playa, Marruecos">
+      <div class="overlay">
+        <div class="overlay-text"><small>Viaje · Marruecos</small>Trío en la orilla</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="retrato">
+      <img src="TaxisJordano.webp" alt="Taxista jordano">
+      <div class="overlay">
+        <div class="overlay-text"><small>Retrato · Jordania</small>Contra el sol</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="viaje">
+      <img src="Niñoirlanda.webp" alt="Niño corriendo en Irlanda">
+      <div class="overlay">
+        <div class="overlay-text"><small>Viaje · Irlanda</small>Castillo y libertad</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="documental">
+      <img src="BalonManoBw.webp" alt="Familia en la playa en blanco y negro">
+      <div class="overlay">
+        <div class="overlay-text"><small>Documental · Marruecos</small>Domingo en la playa</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="viaje">
+      <img src="HombremotoJord.webp" alt="Hombre en moto en Jordania">
+      <div class="overlay">
+        <div class="overlay-text"><small>Viaje · Jordania</small>Amán en movimiento</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="documental">
+      <img src="Niñojordano.webp" alt="Niño corriendo en Jordania">
+      <div class="overlay">
+        <div class="overlay-text"><small>Documental · Jordania</small>Luz de tarde</div>
+      </div>
+    </div>
+
+
+
+    <div class="gallery-item reveal" data-category="viaje">
+      <img src="PescadorIRL.webp" alt="Pescadores en las rocas de Irlanda">
+      <div class="overlay">
+        <div class="overlay-text"><small>Viaje · Irlanda</small>Costa atlántica</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="viaje">
+      <img src="PajarosIrl.webp" alt="Pájaros sobre cruz en Irlanda">
+      <div class="overlay">
+        <div class="overlay-text"><small>Viaje · Irlanda</small>Cruz y cuervos</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="viaje">
+      <img src="BalonMano.webp" alt="Mujeres jugando en la playa">
+      <div class="overlay">
+        <div class="overlay-text"><small>Viaje · Marruecos</small>Balón en la orilla</div>
+      </div>
+    </div>
+
+    <!-- Eventos -->
+    <div class="gallery-item reveal" data-category="eventos">
+      <img src="_DSC8601_webp.webp" alt="Chica en la noche">
+      <div class="overlay">
+        <div class="overlay-text"><small>Eventos · Nightlife</small>La puerta</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="eventos">
+      <img src="_DSC8610_webp.webp" alt="Pared del bar">
+      <div class="overlay">
+        <div class="overlay-text"><small>Eventos · Ambiente</small>Rebel girls</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="eventos">
+      <img src="_DSC8688.webp" alt="Mesa de mezclas vinilo">
+      <div class="overlay">
+        <div class="overlay-text"><small>Eventos · Música</small>En el plato</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="eventos">
+      <img src="_DSC8792_01.webp" alt="DJ buscando vinilos">
+      <div class="overlay">
+        <div class="overlay-text"><small>Eventos · Música</small>Crate digging</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="eventos">
+      <img src="_DSC8773.webp" alt="Vinilo girando">
+      <div class="overlay">
+        <div class="overlay-text"><small>Eventos · Música</small>Drop</div>
+      </div>
+    </div>
+
+    <div class="gallery-item reveal" data-category="eventos">
+      <img src="_DSC8783.webp" alt="Graffiti en la pared">
+      <div class="overlay">
+        <div class="overlay-text"><small>Eventos · Ambiente</small>Las paredes hablan</div>
+      </div>
+    </div>
+
+  </div><!-- /gallery-grid -->
+</section>
+
+<!-- About -->
+<section id="about">
+  <div class="about-photo-wrap reveal">
+    <div class="about-photo" style="padding:0;overflow:hidden;">
+      <img src="f8116e65-b5d9-4140-bf30-f2e745e70f2a.webp" alt="Julia" style="width:100%;height:100%;object-fit:cover;display:block;">
+    </div>
+  </div>
+  <div class="about-text reveal">
+    <div class="section-label">Sobre mí</div>
+    <h2>Una mirada<br><em>honesta</em> sobre<br>el mundo.</h2>
+    <p>
+      Soy Julia, graduada en PPE y fotógrafa documental y de viaje con base en España. 
+      Empecé a fotografiar por la misma razón por la que empecé a estudiar política y economía: 
+      porque quería entender el mundo, y a veces una imagen lo explica mejor que mil palabras.
+    </p>
+    <p>
+      He fotografiado en varios rincones del planeta, pero los que han marcado 
+      de verdad mi manera de ver son Asia y Oriente Medio. Japón por su silencio 
+      cargado de significado, Jordania por la calidez brutal de su gente y su luz dorada, 
+      Uzbekistán por esa sensación de estar en un lugar que el tiempo olvidó. 
+      En cada uno de ellos aprendí que la mejor foto no se busca — te espera.
+    </p>
+    <p>
+      En casa me muevo entre tres mundos: el agua y las olas con el teleobjetivo, 
+      la calle con sus microhistorias de cada día, y los eventos nocturnos donde 
+      la luz escasea pero la energía sobra. Tres disciplinas distintas que comparten 
+      la misma obsesión: encontrar el instante justo antes de que desaparezca para siempre.
+    </p>
+    <p>
+      La cámara para mí no es un hobby. Es la forma en que proceso lo que veo, 
+      lo que siento y lo que no sé cómo decir con palabras.
+    </p>
+    <div class="gear-list">
+      <div class="gear-item"><strong>Cámara</strong>Sony Alpha A7 II</div>
+      <div class="gear-item"><strong>Objetivo</strong>Sigma 135–400mm</div>
+      <div class="gear-item"><strong>Estilo</strong>Documental · Surf · Calle</div>
+      <div class="gear-item"><strong>Base</strong>España</div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact">
+  <div class="section-label" style="justify-content:center;">Contacto</div>
+  <h2 class="contact-title reveal">¿Trabajamos<br><em>juntos?</em></h2>
+  <p class="contact-sub reveal">
+    Abierta a colaboraciones, encargos, canjes y proyectos de fotografía de viaje, surf y eventos.
+  </p>
+  <div class="contact-links reveal">
+    <a href="mailto:antxesa@gmail.com" class="contact-link primary">antxesa@gmail.com</a>
+    <a href="https://instagram.com/julesraw12" target="_blank" class="contact-link">@julesraw12</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p>© 2026 Julia — Todos los derechos reservados</p>
+  <div class="footer-right">
+    <a href="#home">Inicio</a>
+    <a href="#portfolio">Portafolio</a>
+    <a href="mailto:antxesa@gmail.com">Email</a>
+  </div>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" id="lightboxClose">Cerrar ✕</button>
+  <img src="" alt="" id="lightboxImg">
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    setTimeout(() => {
+      ring.style.left = e.clientX + 'px';
+      ring.style.top = e.clientY + 'px';
+    }, 80);
+  });
+
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 60);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Gallery filter
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      const filter = this.dataset.filter;
+      document.querySelectorAll('.gallery-item').forEach(item => {
+        const cat = item.dataset.category;
+        if (filter === 'all' || cat === filter) {
+          item.style.display = 'block';
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    });
+  });
+
+  // Lightbox (for real images — activate on img click)
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  document.querySelectorAll('.gallery-item img').forEach(img => {
+    img.addEventListener('click', function() {
+      lightboxImg.src = this.src;
+      lightboxImg.alt = this.alt;
+      lightbox.classList.add('open');
+    });
+  });
+  document.getElementById('lightboxClose').addEventListener('click', () => {
+    lightbox.classList.remove('open');
+  });
+  lightbox.addEventListener('click', e => {
+    if (e.target === lightbox) lightbox.classList.remove('open');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') lightbox.classList.remove('open');
+  });
+
+  // Smooth scroll for nav
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', function(e) {
+      const target = document.querySelector(thi
